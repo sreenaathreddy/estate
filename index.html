@@ -1,0 +1,1623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Estate Field Application MVP</title>
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="styles.css?v=3.8">
+    <!-- Script Parser Libraries (Excel, PDF Client-Side Parsing) -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+    <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+    </script>
+</head>
+<body>
+
+    <!-- Shifting Aurora Background Blobs -->
+    <div class="aurora-blob aurora-1"></div>
+    <div class="aurora-blob aurora-2"></div>
+    <div class="aurora-blob aurora-3"></div>
+
+    <!-- Dynamic Toast Container for Alerts -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- OTP Notification Simulator Overlay -->
+    <div id="otp-simulator" class="otp-simulation-modal">
+        <div class="otp-title">
+            <i data-lucide="key-round"></i> SIMULATED SECURE SMS GATEWAY
+        </div>
+        <div class="otp-body">
+            Use OTP code: <span id="otp-code-display" class="otp-code">1234</span> to verify your login identity.
+        </div>
+    </div>
+
+    <!-- ==========================================================================
+         ONBOARDING / AUTHENTICATION INTERFACE
+         ========================================================================== -->
+    <div id="auth-screen" class="auth-wrapper">
+        <div class="auth-card glass-panel">
+            <div class="auth-logo stagger-1">EF</div>
+            <h1 class="stagger-2">Estate Field Hub</h1>
+            <p class="stagger-3">Secure Role-Based Mobile OTP Gateway</p>
+
+            <form id="auth-form" onsubmit="event.preventDefault();" class="stagger-4">
+                <!-- STEP 1: Phone and Role (Redesigned with Shielded Verifier) -->
+                <div id="auth-step-1">
+                    <div class="form-group stagger-6" style="margin-bottom: 12px;">
+                        <label for="login-phone">Registered Mobile Number</label>
+                        <div class="input-wrapper">
+                            <i data-lucide="phone" class="input-icon"></i>
+                            <input type="tel" id="login-phone" class="form-input" placeholder="+91 98200 12345" onkeydown="if(event.key === 'Enter') { event.preventDefault(); window.App.verifyLoginMobile(); }" required>
+                        </div>
+                    </div>
+
+                    <!-- Verification Button Trigger -->
+                    <button type="button" id="auth-verification-btn" class="btn btn-primary stagger-7" onclick="window.App.verifyLoginMobile()" style="width: 100%; height: 38px; font-size: 10px; display:flex; align-items:center; justify-content:center; gap:6px; margin-bottom: 5px;">
+                        Verify Contact Node <i data-lucide="shield-check" style="width:14px; height:14px;"></i>
+                    </button>
+
+                    <!-- Glowing Access Denied Inline Alert Panel -->
+                    <div id="login-error-container" class="glass-panel" style="display: none; padding: 14px; margin-top: 15px; background: rgba(239, 68, 68, 0.04); border: 1px solid var(--color-danger); border-radius: 8px; box-shadow: 0 4px 15px rgba(239, 68, 68, 0.1);">
+                        <div style="display: flex; align-items: center; gap: 8px; font-size: 9px; font-weight: 700; color: var(--color-danger); margin-bottom: 8px;">
+                            <i data-lucide="shield-alert" style="width: 14px; height: 14px;"></i>
+                            <span>ACCESS DENIED: CONTACT NOT REGISTERED</span>
+                        </div>
+                        <p style="font-size: 8px; color: var(--text-secondary); line-height: 1.4; margin-bottom: 12px; text-align: left;">
+                            This mobile number is not provisioned in our central secure directory. Please try one of the registered testing accounts:
+                        </p>
+                        <div style="display: flex; flex-direction: column; gap: 6px;" id="login-test-directory-badges">
+                            <button type="button" class="test-badge-btn" onclick="window.App.prefillLoginPhone('+91 98200 12345', 'landlord')" style="display:flex; justify-content:space-between; align-items:center; background:var(--bg-glass); border:1px solid var(--border-glass); border-radius:5px; padding: 6px 10px; font-size: 8px; color: var(--text-primary); cursor:pointer; font-weight:700; outline:none; transition: all 0.3s ease;">
+                                <span>+91 98200 12345</span>
+                                <span style="font-size: 7.5px; color: var(--color-primary); background: var(--color-primary-glow); padding: 1px 4px; border-radius:3px;">Landlord (Rajesh)</span>
+                            </button>
+                            <button type="button" class="test-badge-btn" onclick="window.App.prefillLoginPhone('+91 95555 44444', 'field')" style="display:flex; justify-content:space-between; align-items:center; background:var(--bg-glass); border:1px solid var(--border-glass); border-radius:5px; padding: 6px 10px; font-size: 8px; color: var(--text-primary); cursor:pointer; font-weight:700; outline:none; transition: all 0.3s ease;">
+                                <span>+91 95555 44444</span>
+                                <span style="font-size: 7.5px; color: var(--color-primary); background: var(--color-primary-glow); padding: 1px 4px; border-radius:3px;">Field Agent (Ravi)</span>
+                            </button>
+                            <button type="button" class="test-badge-btn" onclick="window.App.prefillLoginPhone('+91 91111 22222', 'manager')" style="display:flex; justify-content:space-between; align-items:center; background:var(--bg-glass); border:1px solid var(--border-glass); border-radius:5px; padding: 6px 10px; font-size: 8px; color: var(--text-primary); cursor:pointer; font-weight:700; outline:none; transition: all 0.3s ease;">
+                                <span>+91 91111 22222</span>
+                                <span style="font-size: 7.5px; color: var(--color-primary); background: var(--color-primary-glow); padding: 1px 4px; border-radius:3px;">Circle Mgr (Vikas)</span>
+                            </button>
+                            <button type="button" class="test-badge-btn" onclick="window.App.prefillLoginPhone('+91 96666 33333', 'finance')" style="display:flex; justify-content:space-between; align-items:center; background:var(--bg-glass); border:1px solid var(--border-glass); border-radius:5px; padding: 6px 10px; font-size: 8px; color: var(--text-primary); cursor:pointer; font-weight:700; outline:none; transition: all 0.3s ease;">
+                                <span>+91 96666 33333</span>
+                                <span style="font-size: 7.5px; color: var(--color-primary); background: var(--color-primary-glow); padding: 1px 4px; border-radius:3px;">Finance (Priya)</span>
+                            </button>
+                            <button type="button" class="test-badge-btn" onclick="window.App.prefillLoginPhone('+91 97777 22222', 'admin')" style="display:flex; justify-content:space-between; align-items:center; background:var(--bg-glass); border:1px solid var(--border-glass); border-radius:5px; padding: 6px 10px; font-size: 8px; color: var(--text-primary); cursor:pointer; font-weight:700; outline:none; transition: all 0.3s ease;">
+                                <span>+91 97777 22222</span>
+                                <span style="font-size: 7.5px; color: var(--color-primary); background: var(--color-primary-glow); padding: 1px 4px; border-radius:3px;">Operations Admin</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Slideable Selected Role panel (Initial Hidden) -->
+                    <div id="auth-role-select-container" style="display: none; margin-top: 15px; transition: all 0.4s ease-in-out;">
+                        <div class="form-group stagger-5">
+                            <label>Select Workspace Persona</label>
+                            <div class="role-select" id="login-role-select">
+                                <div class="role-option active" data-role="landlord">
+                                    <i data-lucide="building"></i>
+                                    <div>Landlord</div>
+                                </div>
+                                <div class="role-option" data-role="field">
+                                    <i data-lucide="compass"></i>
+                                    <div>Field Officer</div>
+                                </div>
+                                <div class="role-option" data-role="manager">
+                                    <i data-lucide="map-pin"></i>
+                                    <div>Circle Mgr</div>
+                                </div>
+                                <div class="role-option" data-role="finance">
+                                    <i data-lucide="banknote"></i>
+                                    <div>Corp Fin</div>
+                                </div>
+                                <div class="role-option" data-role="admin">
+                                    <i data-lucide="globe"></i>
+                                    <div>Corp Adm</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- OTP Button (Initial Hidden) -->
+                    <div id="login-otp-btn-container" style="display: none; margin-top: 15px;">
+                        <button type="button" class="btn btn-primary" onclick="window.App.triggerOTPRequest()" style="width: 100%; height: 38px; font-size: 10px; display:flex; align-items:center; justify-content:center; gap:6px;">
+                            Generate Secure OTP <i data-lucide="arrow-right" style="width:14px; height:14px;"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- STEP 2: Verify OTP -->
+                <div id="auth-step-2" style="display: none;">
+                    <div class="form-group">
+                        <label for="login-otp">Enter 4-Digit Verification Code</label>
+                        <div class="input-wrapper">
+                            <i data-lucide="lock" class="input-icon"></i>
+                            <input type="text" id="login-otp" class="form-input" placeholder="••••" maxlength="4" style="letter-spacing: 6px; text-align: center; padding-left: 14px;" required>
+                        </div>
+                    </div>
+
+                    <button type="button" class="btn btn-primary" onclick="window.App.verifyOTPLogin()">
+                        Authenticate Session <i data-lucide="shield-check"></i>
+                    </button>
+                    
+                    <button type="button" class="btn btn-secondary" style="margin-top: 10px;" onclick="window.App.backToStep1()">
+                        Back
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==========================================================================
+         APPLICATION SHELL VIEWS
+         ========================================================================== -->
+    <div id="app-shell" class="app-shell">
+        <!-- Mobile Navigation Header -->
+        <header class="mobile-header" style="display: none;">
+            <button class="btn-mobile-toggle" onclick="window.App.toggleMobileMenu()" style="background: transparent; border: none; color: var(--text-primary); cursor: pointer; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 6px; background: rgba(79, 70, 229, 0.05); outline: none;">
+                <i data-lucide="menu" style="width: 18px; height: 18px;"></i>
+            </button>
+            <div style="font-family: 'Sora', sans-serif; font-weight: 700; font-size: 12px; color: var(--text-primary); display: flex; align-items: center; gap: 6px;">
+                <div style="width: 22px; height: 22px; border-radius: 6px; background: linear-gradient(135deg, var(--color-primary), var(--color-secondary)); display: flex; align-items: center; justify-content: center; font-size: 8px; color: #fff; font-weight: 800;">EF</div>
+                <span>Estate Field App</span>
+            </div>
+            <button onclick="window.App.switchView('notifications');" style="background: transparent; border: none; color: var(--text-primary); cursor: pointer; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 6px; position: relative; outline: none;">
+                <i data-lucide="bell" style="width: 16px; height: 16px;"></i>
+                <span class="ticker-dot pulse-alert" style="position: absolute; top: 6px; right: 6px; width: 6px; height: 6px; background: var(--color-danger); border-radius: 50%;"></span>
+            </button>
+        </header>
+
+        <!-- Mobile Sidebar Overlay Backdrop -->
+        <div id="sidebar-overlay" class="sidebar-overlay" onclick="window.App.closeMobileMenu()"></div>
+
+        <!-- Sidebar Navigation Drawer -->
+        <aside class="sidebar">
+            <div class="brand-wrapper">
+                <div class="brand-logo">EF</div>
+                <div class="brand-name">Estate Field App</div>
+            </div>
+
+            <!-- Main Navigation Links -->
+            <nav class="nav-menu">
+                <a class="nav-link active" onclick="window.App.switchView('dashboard')">
+                    <i data-lucide="layout-dashboard"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a class="nav-link" onclick="window.App.switchView('properties')">
+                    <i data-lucide="home"></i>
+                    <span>Estate Sites</span>
+                </a>
+                <a class="nav-link" onclick="window.App.switchView('tickets')">
+                    <i data-lucide="ticket"></i>
+                    <span>Issues & Tickets</span>
+                </a>
+                <a class="nav-link" onclick="window.App.switchView('rental-status')">
+                    <i data-lucide="calendar-days"></i>
+                    <span>Rental Status</span>
+                </a>
+                <a class="nav-link" onclick="window.App.switchView('notifications')">
+                    <i data-lucide="bell-ring"></i>
+                    <span>Alert Hub Logs</span>
+                </a>
+
+                <!-- Data rights section -->
+                <a class="nav-link data-rights-only" style="display: none;" id="nav-data-center" onclick="window.App.switchView('data-center')">
+                    <i data-lucide="database"></i>
+                    <span>Excel Import & Export</span>
+                </a>
+
+                <a class="nav-link operator-only" style="display: none;" id="nav-hold-unhold" onclick="window.App.switchView('hold-unhold')">
+                    <i data-lucide="lock"></i>
+                    <span>Hold/Unhold Rental</span>
+                </a>
+
+                 <a class="nav-link" id="nav-agreement-sync" onclick="window.App.switchView('agreement-sync')">
+                    <i data-lucide="file-check"></i>
+                    <span>Document Submission & ERP Sync Desk</span>
+                </a>
+
+                <a class="nav-link" id="nav-agreement-workflows" onclick="window.App.switchView('agreement')">
+                    <i data-lucide="file-signature"></i>
+                    <span>Agreement Workflows</span>
+                </a>
+
+                <a class="nav-link" id="nav-download-reports" onclick="window.App.switchView('download-reports')">
+                    <i data-lucide="download-cloud"></i>
+                    <span>Download Report</span>
+                </a>
+
+                <!-- Admin specific section -->
+                <a class="nav-link admin-only" style="display: none;" onclick="window.App.switchView('admin')">
+                    <i data-lucide="sliders"></i>
+                    <span>Admin Settings</span>
+                </a>
+            </nav>
+
+            <!-- Sidebar Right Aligned Group (Profile & Logout) -->
+            <div class="sidebar-right-group">
+
+
+                <!-- Profile Info Card -->
+                <div class="user-profile-widget">
+                    <div class="avatar" id="sidebar-avatar">U</div>
+                    <div class="profile-info">
+                        <div class="profile-name" id="sidebar-user-name">User Name</div>
+                        <span class="profile-role-badge" id="sidebar-role-badge">Landlord</span>
+                    </div>
+                </div>
+
+                <!-- Standard Actions -->
+                <button class="btn btn-secondary btn-logout" onclick="window.App.logout()">
+                    <i data-lucide="log-out"></i>
+                    <span>End Session</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Viewport Context -->
+        <main class="main-viewport">
+            
+            <!-- Dynamic Dashboard Tab -->
+            <section id="dashboard-view" class="view-section active">
+                <div class="view-header">
+                    <div>
+                        <h2 id="dashboard-title">System Metrics Panel</h2>
+                        <p id="dashboard-subtitle">Operational efficiency and tracking stats.</p>
+                    </div>
+                </div>
+
+                <!-- Live Operational Banner -->
+                <div id="dashboard-ticker" class="dashboard-ticker-banner">
+                    <div class="ticker-content">
+                        <i data-lucide="bell" class="ticker-icon pulse-alert"></i>
+                        <span id="ticker-text">Live Audits Monitor Active: Escaped SLAs breach tracking and payment validation logs are operating in real time.</span>
+                    </div>
+                </div>
+
+                <!-- Premium Multi-Dimensional Filter Bar -->
+                <div id="dashboard-filter-panel" class="dashboard-filter-panel glass-panel" style="display: flex; gap: 15px; align-items: center; padding: 10px 18px; border-radius: 12px; margin-bottom: 20px; flex-wrap: wrap; box-shadow: 0 4px 15px rgba(0,0,0,0.02); border: 1px solid var(--border-glass);">
+                    <div style="display:flex; align-items:center; gap:8px;">
+                        <i data-lucide="filter" style="width:14px; stroke-width:2.2px; color:var(--color-primary);"></i>
+                        <span style="font-size: 9px; font-weight:700; text-transform:uppercase; color:var(--text-muted); letter-spacing:0.5px;">Dashboard Filters</span>
+                    </div>
+                    
+                    <div style="display: flex; gap: 12px; align-items: center; flex-grow: 1; flex-wrap: wrap;">
+                        <!-- Filter 1: State/Circle Selector -->
+                        <div class="form-group" style="margin-bottom: 0; display: flex; align-items: center; gap: 6px;">
+                            <label style="font-size: 8.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; white-space: nowrap; margin-bottom: 0;">State Circle:</label>
+                            <select id="dashboard-circle-filter" class="form-input" style="height: 30px; font-size: 8.5px; padding: 0 28px 0 10px; width: 140px;" onchange="window.App.applyDashboardFilters()">
+                                <option value="all">All States</option>
+                                <!-- Injected dynamically based on 20 sites -->
+                            </select>
+                        </div>
+
+                        <!-- Filter 2: Site Status Selector -->
+                        <div class="form-group" style="margin-bottom: 0; display: flex; align-items: center; gap: 6px;">
+                            <label style="font-size: 8.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; white-space: nowrap; margin-bottom: 0;">Site Status:</label>
+                            <select id="dashboard-status-filter" class="form-input" style="height: 30px; font-size: 8.5px; padding: 0 28px 0 10px; width: 120px;" onchange="window.App.applyDashboardFilters()">
+                                <option value="all">All Statuses</option>
+                                <option value="active">Active Leases</option>
+                                <option value="closed">Closed Assets</option>
+                            </select>
+                        </div>
+
+                        <!-- Filter 3: Payout Hold Selector -->
+                        <div class="form-group" style="margin-bottom: 0; display: flex; align-items: center; gap: 6px;">
+                            <label style="font-size: 8.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; white-space: nowrap; margin-bottom: 0;">Payout Hold:</label>
+                            <select id="dashboard-hold-filter" class="form-input" style="height: 30px; font-size: 8.5px; padding: 0 28px 0 10px; width: 120px;" onchange="window.App.applyDashboardFilters()">
+                                <option value="all">All Payouts</option>
+                                <option value="active">Active Payouts</option>
+                                <option value="hold">Held Payouts</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Reset Filters Button -->
+                    <button class="btn btn-secondary" onclick="window.App.resetDashboardFilters()" style="width: auto; height: 30px; font-size: 8.5px; padding: 0 12px; border-radius: 6px; display: flex; align-items: center; gap: 4px; border-color: rgba(79,70,229,0.15); color: var(--color-primary); background: rgba(79,70,229,0.03);">
+                        <i data-lucide="rotate-ccw" style="width: 10px; height: 10px;"></i> Reset Filters
+                    </button>
+                </div>
+
+                <!-- KPI stats matrices -->
+                <div id="kpi-container" class="stats-grid">
+                    <!-- Dynamic rendering by JS based on Roles -->
+                </div>
+
+                <!-- Interactive custom dynamic SVG Charts -->
+                <div class="charts-grid">
+                    <div class="chart-card glass-panel">
+                        <div class="chart-card-header">
+                            <h3 class="chart-card-title" id="chart1-title">Monthly Payout Trends (GST + Rentals)</h3>
+                            <i data-lucide="trending-up" class="text-secondary"></i>
+                        </div>
+                        <div class="chart-canvas-container" id="chart1-container">
+                            <!-- Injected SVG -->
+                        </div>
+                    </div>
+                    <div class="chart-card glass-panel">
+                        <div class="chart-card-header">
+                            <h3 class="chart-card-title" id="chart2-title">Issue Breakdown by Status</h3>
+                            <i data-lucide="pie-chart" class="text-secondary"></i>
+                        </div>
+                        <div class="chart-canvas-container" id="chart2-container">
+                            <!-- Injected SVG -->
+                        </div>
+                    </div>
+                </div>
+                <!-- Profile & Payout edit settings container for Landlords -->
+                <div id="landlord-profile-container"></div>
+            </section>
+
+            <!-- Dynamic Properties Tab -->
+            <section id="properties-view" class="view-section">
+                <div class="view-header">
+                    <div>
+                        <h2>Estate Sites Directory</h2>
+                        <p>Detailed physical locations, financial values, and landlord details</p>
+                    </div>
+                    <!-- Trigger Create Site if Admin -->
+                    <button class="btn btn-primary admin-only" onclick="window.App.openCreateSiteModal()" style="display: none; width: auto;">
+                        <i data-lucide="plus"></i> Register Site
+                    </button>
+                </div>
+
+                <div class="section-toolbar">
+                    <div class="input-wrapper search-bar">
+                        <i data-lucide="search" class="input-icon"></i>
+                        <input type="text" id="property-search" class="form-input" placeholder="Search by Site ID, Landlord or Circle..." oninput="window.App.filterProperties()">
+                    </div>
+                </div>
+
+                <div class="sites-grid" id="properties-grid">
+                    <!-- Dynamic rendering -->
+                </div>
+            </section>
+
+            <!-- Dynamic Tickets Tab -->
+            <section id="tickets-view" class="view-section">
+                <div class="view-header">
+                    <div>
+                        <h2>Issue Resolution Pipeline</h2>
+                        <p>Tracking field investigations, compliance checks, and payouts</p>
+                    </div>
+                    <!-- Landlord Action to raise ticket -->
+                    <button class="btn btn-primary landlord-only" onclick="window.App.openCreateTicketModal()" style="width: auto;">
+                        <i data-lucide="plus-circle"></i> File Issue Ticket
+                    </button>
+                </div>
+
+                <div class="section-toolbar">
+                    <div class="input-wrapper search-bar">
+                        <i data-lucide="filter" class="input-icon"></i>
+                        <input type="text" id="ticket-search" class="form-input" placeholder="Search tickets..." oninput="window.App.filterTickets()">
+                    </div>
+                </div>
+
+                <div class="glass-panel table-panel">
+                    <table class="estate-table" id="tickets-table">
+                        <thead>
+                            <tr>
+                                <th>Ticket ID</th>
+                                <th>Type</th>
+                                <th>Site Location</th>
+                                <th>Category / Subtype</th>
+                                <th>SLA Rating</th>
+                                <th>Date Filed</th>
+                                <th>Current Status</th>
+                                <th>Workflow Stage</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tickets-tbody">
+                            <!-- Dynamic rows loaded -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Dynamic Rental Status & GST Stepper Tab -->
+            <section id="rental-status-view" class="view-section">
+                <div class="view-header">
+                    <div>
+                        <h2>Property Rental & GST Ledger</h2>
+                        <p>Track monthly lease credits and GST compliance payouts for the current Financial Year (FY 2026-27)</p>
+                    </div>
+                </div>
+
+                <!-- Ledger Search and Site summary Header -->
+                <div class="glass-panel ledger-header-panel" style="gap: 15px;">
+                    <div id="ledger-search-wrapper" style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; flex-grow:2; min-width:320px;">
+                        <div style="display:flex; flex-direction:column; gap:8px;">
+                            <label style="font-size: 8.5px; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Select Tower ID / Indus ID</label>
+                            <select id="ledger-site-select" class="form-input" onchange="window.App.handleLedgerSelectChange()">
+                                <option value="">-- Choose Tower Asset --</option>
+                            </select>
+                        </div>
+                        <div style="display:flex; flex-direction:column; gap:8px;">
+                            <label style="font-size: 8.5px; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Search by typing ID</label>
+                            <div class="autocomplete-wrapper">
+                                <div class="input-wrapper">
+                                    <i data-lucide="search" class="input-icon"></i>
+                                    <input type="text" id="ledger-search-input" class="form-input" placeholder="Type Site ID (e.g. SITE-MUM-1002)..." oninput="window.App.handleLedgerSearchInput()" onfocus="window.App.showLedgerSuggestions()">
+                                </div>
+                                <div id="ledger-autocomplete-suggestions" class="autocomplete-suggestions"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Summary Info (Credited Bank Details and Payout Amount) -->
+                    <div class="ledger-summary-item">
+                        <div>
+                            <div class="ledger-summary-label">Lease Payout</div>
+                            <div class="ledger-summary-value" id="ledger-rent-val">₹0 / mo</div>
+                        </div>
+                    </div>
+                    
+                    <div class="ledger-summary-item">
+                        <div>
+                            <div class="ledger-summary-label">Direct Credit Destination</div>
+                            <div class="ledger-summary-value" id="ledger-bank-val">Select a site</div>
+                        </div>
+                    </div>
+
+                    <div class="ledger-summary-item">
+                        <div>
+                            <div class="ledger-summary-label">GST Present Status</div>
+                            <div class="ledger-summary-value" id="ledger-gst-val">N/A</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Monthly Ledger Grid -->
+                <div class="ledger-grid" id="rental-ledger-grid">
+                    <div class="glass-panel" style="grid-column: 1/-1; padding: 50px 20px; text-align: center; color: var(--text-muted);">
+                        <i data-lucide="calculator" style="width: 48px; height: 48px; margin-bottom:12px; stroke-width:1.5;"></i>
+                        <div>Select a Site ID above to search and display active FY 2026-27 payout ledgers.</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Dynamic Notification Hub Logs -->
+            <section id="notifications-view" class="view-section">
+                <div class="view-header">
+                    <div>
+                        <h2>Communications & Notification Logs</h2>
+                        <p>Trigger audit logs for automated push, secure SMTP mail, and SMS alert dispatches</p>
+                    </div>
+                    <button class="btn btn-secondary" onclick="window.App.clearNotifyLogs()" style="width: auto;">
+                        Clear Broadcast Log
+                    </button>
+                </div>
+
+                <div class="logs-grid">
+                    <div class="glass-panel">
+                        <div style="padding: 15px; border-bottom: 1px solid var(--border-glass); display: flex; justify-content: space-between; align-items: center;">
+                            <h3 style="font-size: 11px; font-weight: 700;"><i data-lucide="message-square" style="color: var(--color-primary); vertical-align: middle; margin-right: 6px;"></i> SMS Notifications (Mobile OTP & Triggers)</h3>
+                            <span class="status-pill open" style="font-size: 7.5px; padding: 2px 6px;">Live SMS API Active</span>
+                        </div>
+                        <div id="sms-log-box" class="log-box">
+                            <!-- Injected SMS Logs -->
+                        </div>
+                    </div>
+                    <div class="glass-panel">
+                        <div style="padding: 15px; border-bottom: 1px solid var(--border-glass); display: flex; justify-content: space-between; align-items: center;">
+                            <h3 style="font-size: 11px; font-weight: 700;"><i data-lucide="mail" style="color: var(--color-success); vertical-align: middle; margin-right: 6px;"></i> Dispatch SMTP Alerts (Email Gateway)</h3>
+                            <span class="status-pill resolved" style="font-size: 7.5px; padding: 2px 6px;">SMTP Live</span>
+                        </div>
+                        <div id="email-log-box" class="log-box">
+                            <!-- Injected Email Logs -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Excel Import & Export Data Center -->
+            <section id="data-center-view" class="view-section">
+                <div class="view-header">
+                    <div>
+                        <h2>Data Center Control Hub</h2>
+                        <p>Import and export property databases, manage spreadsheets, and review update audit trails</p>
+                    </div>
+                </div>
+
+                <div class="stats-grid" style="grid-template-columns: repeat(2, 1fr); margin-bottom: 25px;">
+                    <div class="glass-panel stat-card success-glow">
+                        <div class="stat-card-title">Database Last Updated</div>
+                        <div class="stat-card-value" id="db-last-updated-time" style="font-size: 14px; margin-top: 10px; font-weight: 700;">2026-05-24 09:00</div>
+                        <div class="stat-card-trend neutral"><i data-lucide="clock"></i> Auto-saved to LocalStorage</div>
+                        <div class="stat-card-icon"><i data-lucide="calendar"></i></div>
+                    </div>
+                    <div class="glass-panel stat-card primary-glow">
+                        <div class="stat-card-title">Authorized Database Operator</div>
+                        <div class="stat-card-value" id="db-last-updated-by" style="font-size: 14px; margin-top: 10px; font-weight: 700;">System Setup</div>
+                        <div class="stat-card-trend up"><i data-lucide="shield-check"></i> Security Verified</div>
+                        <div class="stat-card-icon"><i data-lucide="user-check"></i></div>
+                    </div>
+                </div>
+
+                <div class="charts-grid" style="grid-template-columns: 1.2fr 1fr; gap: 30px;">
+                    <!-- Data Import Card -->
+                    <div class="chart-card glass-panel" style="padding: 24px;">
+                        <div class="chart-card-header" style="margin-bottom: 20px;">
+                            <h3 class="chart-card-title"><i data-lucide="upload" style="color: var(--color-primary); vertical-align: middle; margin-right: 6px;"></i> Import Excel Spreadsheet Data (CSV)</h3>
+                            <i data-lucide="sheet" class="text-secondary"></i>
+                        </div>
+                        
+                        <p style="font-size: 10px; color: var(--text-secondary); margin-bottom: 15px; line-height: 1.5;">
+                            Paste your Excel CSV formatted property records below. The parser will dynamically insert or update properties by match `siteId`. Only managers, finance, and admins are authorized to compile this sheet.
+                        </p>
+
+                        <div class="form-group">
+                            <label>CSV Template Headers Reference</label>
+                            <div style="font-family: monospace; font-size: 8.5px; padding: 10px; background: rgba(0, 0, 0, 0.03); border-radius: 6px; color: var(--color-primary); margin-bottom: 12px; border: 1px dashed var(--border-glass);">
+                                siteId,circle,address,assignedFieldAgent,landlordName,landlordMobile,gstin,rentAmount
+                            </div>
+                        </div>
+
+                        <!-- Drag & Drop Uploader Zone -->
+                        <div class="form-group">
+                            <label>File Upload Center (Excel, CSV, PDF)</label>
+                            <div class="file-upload-zone" id="upload-zone" 
+                                 onclick="document.getElementById('file-uploader').click()"
+                                 ondragover="window.App.handleDragOver(event)"
+                                 ondragleave="window.App.handleDragLeave(event)"
+                                 ondrop="window.App.handleFileDrop(event)">
+                                <i data-lucide="file-up" class="upload-icon"></i>
+                                <span class="upload-text">Drag & drop spreadsheet / report file here or click to browse</span>
+                                <span class="upload-formats">Supported Formats: Excel (.xlsx, .xls) | CSV (.csv) | PDF (.pdf)</span>
+                                <input type="file" id="file-uploader" accept=".xlsx, .xls, .csv, .pdf" style="display: none;" onchange="window.App.handleFileSelected(this)">
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="csv-import-area">Or Paste CSV / Extracted Document Data</label>
+                            <textarea id="csv-import-area" class="form-input" style="height: 120px; font-family: monospace; font-size: 9px; padding: 12px; resize: vertical;" placeholder="SITE-KOL-5099,West Bengal,BK Block Salt Lake Sector 2 Kolkata,Ravi Kumar,Debasish Roy,+91 98300 99887,19AASPD4491K1Z2,42000"></textarea>
+                        </div>
+
+                        <button type="button" class="btn btn-primary" onclick="window.App.handleCSVImport()">
+                            Compile & Import Spreadsheet <i data-lucide="upload-cloud" style="margin-left: 6px;"></i>
+                        </button>
+                    </div>
+
+                    <!-- Data Export Card -->
+                    <div class="chart-card glass-panel" style="padding: 24px;">
+                        <div class="chart-card-header" style="margin-bottom: 20px;">
+                            <h3 class="chart-card-title"><i data-lucide="download" style="color: var(--color-secondary); vertical-align: middle; margin-right: 6px;"></i> Export Operational Registers</h3>
+                            <i data-lucide="download" class="text-secondary"></i>
+                        </div>
+
+                        <p style="font-size: 10px; color: var(--text-secondary); margin-bottom: 20px; line-height: 1.5;">
+                            Export the current active database records. Files are compiled instantly as standard `.csv` spreadsheets compatible with Microsoft Excel, Google Sheets, and central databases.
+                        </p>
+
+                        <div style="display: flex; flex-direction: column; gap: 15px;">
+                            <div class="glass-panel" style="padding: 16px; display: flex; justify-content: space-between; align-items: center; background: rgba(255, 255, 255, 0.3);">
+                                <div>
+                                    <div style="font-size: 11px; font-weight: 700;">Leased Tower Assets Register</div>
+                                    <div style="font-size: 8.5px; color: var(--text-muted); margin-top: 3px;">Full property profiles & financial records</div>
+                                </div>
+                                <button class="btn btn-secondary" onclick="window.App.handleCSVExport('sites')" style="width: auto; padding: 8px 16px; font-size: 9px;">
+                                    Export CSV <i data-lucide="file-spreadsheet" style="margin-left: 6px;"></i>
+                                </button>
+                            </div>
+
+                            <div class="glass-panel" style="padding: 16px; display: flex; justify-content: space-between; align-items: center; background: rgba(255, 255, 255, 0.3);">
+                                <div>
+                                    <div style="font-size: 11px; font-weight: 700;">Lease Ledgers & GST Registry</div>
+                                    <div style="font-size: 8.5px; color: var(--text-muted); margin-top: 3px;">FY 2026-27 monthly disbursals & GST trackers</div>
+                                </div>
+                                <button class="btn btn-secondary" onclick="window.App.handleCSVExport('ledger')" style="width: auto; padding: 8px 16px; font-size: 9px;">
+                                    Export CSV <i data-lucide="file-spreadsheet" style="margin-left: 6px;"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Dynamic Admin Settings Panel -->
+            <section id="admin-view" class="view-section">
+                <div class="view-header">
+                    <div>
+                        <h2>Operational Configurations</h2>
+                        <p>Configure automated escalation workflows, SLA thresholds, and system settings</p>
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1.2fr; gap: 30px;">
+                    <div class="glass-panel" style="padding: 24px;">
+                        <h3 class="detail-section-title">Workflow Rule Settings</h3>
+                        
+                        <div style="margin-bottom: 20px;">
+                            <label style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-size: 11px;">
+                                <span>Enable Automated SLA Breach Flags</span>
+                                <input type="checkbox" id="config-sla-breach" checked onchange="window.App.saveAdminConfigs()">
+                            </label>
+                            <p style="font-size: 8.5px; color: var(--text-muted); margin-top: 4px;">Flag tickets as "Escalated" when SLA deadlines pass without a field response</p>
+                        </div>
+                        
+                        <div style="margin-bottom: 20px;">
+                            <label style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-size: 11px;">
+                                <span>Auto-Reopen Rejected Finance Claims</span>
+                                <input type="checkbox" id="config-auto-reopen" checked onchange="window.App.saveAdminConfigs()">
+                            </label>
+                            <p style="font-size: 8.5px; color: var(--text-muted); margin-top: 4px;">Instantly send rejected payout files back to field teams for reassessment</p>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="config-sla-hours">Standard SLA Resolution Window (Hours)</label>
+                            <input type="number" id="config-sla-hours" class="form-input" value="48" min="12" max="168" onchange="window.App.saveAdminConfigs()">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="config-escalation-email">Escalation Notification Endpoint (Email)</label>
+                            <input type="email" id="config-escalation-email" class="form-input" value="ops-escalations@estatefield.com" onchange="window.App.saveAdminConfigs()">
+                        </div>
+                    </div>
+
+                    <div class="glass-panel" style="padding: 24px;">
+                        <h3 class="detail-section-title">System User Access Panel</h3>
+                        <div style="max-height: 300px; overflow-y: auto;" id="admin-user-list">
+                            <!-- Injected User List -->
+                        </div>
+                        <button class="btn btn-primary" onclick="window.App.openAddUserModal()" style="margin-top: 20px;">
+                            <i data-lucide="plus"></i> Add Access Node
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- New Tab: Hold/Unhold Payouts Tab -->
+            <section id="hold-unhold-view" class="view-section">
+                <div class="view-header">
+                    <div>
+                        <h2>Lease Payout & GST Compliance Hold Desk</h2>
+                        <p>Govern risk holds on rentals, compile dynamic spreadsheet changes, and export active registries</p>
+                    </div>
+                </div>
+
+                <!-- Bulk Excel Operations Center -->
+                <div class="charts-grid" style="grid-template-columns: 1.2fr 1fr; gap: 20px; margin-bottom: 25px;">
+                    <!-- Hold Excel Compile -->
+                    <div class="chart-card glass-panel" style="padding: 16px;">
+                        <div class="chart-card-header" style="margin-bottom: 12px;">
+                            <h3 class="chart-card-title" style="font-size: 11px;"><i data-lucide="upload" style="color: var(--color-primary); vertical-align: middle; margin-right: 6px; width: 14px; height: 14px;"></i> Bulk Spreadsheet Hold Compiler (CSV)</h3>
+                            <i data-lucide="sheet" class="text-secondary" style="width: 14px; height: 14px;"></i>
+                        </div>
+                        <p style="font-size: 9.5px; color: var(--text-secondary); margin-bottom: 10px; line-height: 1.4;">
+                            Paste CSV rows to update multiple sites simultaneously. Headers format:
+                            <code style="display:block; padding:4px; background:rgba(0, 0, 0, 0.02); border:1px dashed var(--border-glass); border-radius:4px; font-family:monospace; margin-top:4px; font-size:8.5px; color:var(--color-primary);">siteId,rentalHoldStatus,gstHoldStatus,holdReason</code>
+                        </p>
+                        
+                        <div class="form-group" style="margin-bottom: 10px;">
+                            <textarea id="bulk-hold-import-area" class="form-input" style="height: 80px; font-family: monospace; font-size: 8.5px; padding: 8px; resize: vertical;" placeholder="SITE-MUM-1002,hold,active,Audit hold due to agreement mismatches"></textarea>
+                        </div>
+                        
+                        <div style="display:flex; gap:10px;">
+                            <button type="button" class="btn btn-primary" onclick="window.App.handleBulkHoldCSVImport()" style="width: auto; padding: 6px 12px; font-size: 9.5px; height: 28px;">
+                                Compile CSV <i data-lucide="upload-cloud" style="margin-left: 4px; width: 12px; height: 12px;"></i>
+                            </button>
+                            <button type="button" class="btn btn-secondary" onclick="window.App.downloadBulkHoldTemplate()" style="width: auto; padding: 6px 12px; font-size: 9.5px; height: 28px;">
+                                Get Template <i data-lucide="download" style="margin-left: 4px; width: 12px; height: 12px;"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Hold Register Export -->
+                    <div class="chart-card glass-panel" style="padding: 16px; display:flex; flex-direction:column; justify-content:space-between;">
+                        <div>
+                            <div class="chart-card-header" style="margin-bottom: 12px;">
+                                <h3 class="chart-card-title" style="font-size: 11px;"><i data-lucide="download" style="color: var(--color-secondary); vertical-align: middle; margin-right: 6px; width: 14px; height: 14px;"></i> Export Active Hold Registers</h3>
+                                <i data-lucide="file-spreadsheet" class="text-secondary" style="width: 14px; height: 14px;"></i>
+                            </div>
+                            <p style="font-size: 9.5px; color: var(--text-secondary); margin-bottom: 15px; line-height: 1.4;">
+                                Download the current verified payout hold/unhold database in standard Excel CSV format. Includes operator logs and reasons.
+                            </p>
+                        </div>
+                        <button class="btn btn-secondary" onclick="window.App.handleHoldRegistryCSVExport()" style="width: 100%; padding: 8px 16px; font-size: 10px; height: 32px;">
+                            Download Hold Register CSV <i data-lucide="file-spreadsheet" style="margin-left: 6px; width: 13px; height: 13px;"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Live Search toolbar -->
+                <div class="section-toolbar" style="margin-bottom: 15px;">
+                    <div class="input-wrapper search-bar">
+                        <i data-lucide="search" class="input-icon"></i>
+                        <input type="text" id="hold-search-input" class="form-input" placeholder="Search by Site ID/Indus ID or landlord..." oninput="window.App.renderHoldUnholdView()">
+                    </div>
+                </div>
+
+                <!-- Holds Grid -->
+                <div class="ledger-grid" id="hold-unhold-grid">
+                    <!-- Dynamic rendering -->
+                </div>
+            </section>
+
+            <!-- New Tab: Download Report Tab -->
+            <section id="download-reports-view" class="view-section">
+                <div class="view-header">
+                    <div>
+                        <h2>Financial Ledger & Payout Download Desk</h2>
+                        <p>Export month-wise rental payouts and GST compliance reports directly into standard Excel CSV spreadsheets</p>
+                    </div>
+                </div>
+
+                <div class="charts-grid" style="grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 25px;">
+                    <!-- Rental Report Selector -->
+                    <div class="chart-card glass-panel" style="padding: 22px; display:flex; flex-direction:column; justify-content:space-between;">
+                        <div>
+                            <div class="chart-card-header" style="margin-bottom: 12px;">
+                                <h3 class="chart-card-title"><i data-lucide="building" style="color: var(--color-primary); vertical-align: middle; margin-right: 6px; width: 16px; height: 16px;"></i> Rental Payout Ledger Report</h3>
+                                <i data-lucide="file-spreadsheet" class="text-secondary" style="width: 16px; height: 16px;"></i>
+                            </div>
+                            <p style="font-size: 9.5px; color: var(--text-secondary); margin-bottom: 15px; line-height: 1.5;">
+                                Compile month-wise rental credit records including credited bank details, transaction IDs, payee names, and transaction dates.
+                            </p>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                                <div class="form-group" style="margin-bottom: 0;">
+                                    <label style="font-size: 8.5px; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Select Tower Asset</label>
+                                    <select id="rental-report-site-select" class="form-input" onchange="window.App.previewReportData('rental')">
+                                        <!-- Options filled dynamically -->
+                                    </select>
+                                </div>
+                                <div class="form-group" style="margin-bottom: 0;">
+                                    <label style="font-size: 8.5px; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Select Month</label>
+                                    <select id="rental-report-month-select" class="form-input" onchange="window.App.previewReportData('rental')">
+                                        <!-- Options filled dynamically -->
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <button class="btn btn-primary" onclick="window.App.handleDownloadReport('rental')" style="width: 100%; height: 38px; font-size: 10px; margin-top: 15px;">
+                            Download Rental Report (Excel) <i data-lucide="download" style="margin-left: 6px; width: 14px; height: 14px;"></i>
+                        </button>
+                    </div>
+
+                    <!-- GST Report Selector -->
+                    <div class="chart-card glass-panel" style="padding: 22px; display:flex; flex-direction:column; justify-content:space-between;">
+                        <div>
+                            <div class="chart-card-header" style="margin-bottom: 12px;">
+                                <h3 class="chart-card-title"><i data-lucide="shield-check" style="color: var(--color-success); vertical-align: middle; margin-right: 6px; width: 16px; height: 16px;"></i> GST Payout Ledger Report</h3>
+                                <i data-lucide="file-spreadsheet" class="text-secondary" style="width: 16px; height: 16px;"></i>
+                            </div>
+                            <p style="font-size: 9.5px; color: var(--text-secondary); margin-bottom: 15px; line-height: 1.5;">
+                                Compile month-wise GST compliance payouts containing tax amounts, landlord GST numbers, verified GST holder names, and credit accounts.
+                            </p>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                                <div class="form-group" style="margin-bottom: 0;">
+                                    <label style="font-size: 8.5px; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Select Tower Asset</label>
+                                    <select id="gst-report-site-select" class="form-input" onchange="window.App.previewReportData('gst')">
+                                        <!-- Options filled dynamically -->
+                                    </select>
+                                </div>
+                                <div class="form-group" style="margin-bottom: 0;">
+                                    <label style="font-size: 8.5px; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Select Month</label>
+                                    <select id="gst-report-month-select" class="form-input" onchange="window.App.previewReportData('gst')">
+                                        <!-- Options filled dynamically -->
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <button class="btn btn-success" onclick="window.App.handleDownloadReport('gst')" style="width: 100%; height: 38px; font-size: 10px; margin-top: 15px; background:var(--color-success); color:#fff; border:none; border-radius:10px; cursor:pointer; font-weight:700; display:flex; align-items:center; justify-content:center; gap:6px;">
+                            Download GST Report (Excel) <i data-lucide="download" style="margin-left: 6px; width: 14px; height: 14px;"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Report Real-time Preview Table Panel -->
+                <div class="glass-panel" style="padding: 20px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                        <h3 style="font-family: 'Sora', sans-serif; font-size: 11px; font-weight: 700; color: var(--text-primary); display:flex; align-items:center; gap:6px;">
+                            <i data-lucide="eye" style="color: var(--color-primary); width:16px; height: 16px;"></i> Financial Statement Preview Panel
+                        </h3>
+                        <span id="preview-record-count" class="status-pill open" style="font-size: 8px;">0 records found</span>
+                    </div>
+
+                    <div style="max-height: 250px; overflow-y: auto; border: 1px solid var(--border-glass); border-radius: 8px;">
+                        <table class="estate-table" id="report-preview-table">
+                            <thead id="report-preview-thead">
+                                <!-- Headers dynamically loaded -->
+                            </thead>
+                            <tbody id="report-preview-tbody">
+                                <tr>
+                                    <td colspan="9" style="text-align:center; color:var(--text-muted); padding:30px; font-size:9px;">
+                                        Select a tower site asset above to preview dynamic statement logs.
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            <!-- New Tab: Document Submission & ERP Sync Desk -->
+            <section id="agreement-sync-view" class="view-section">
+                <div class="view-header">
+                    <div>
+                        <h2>Lease Lifecycle Document Submission & ERP Sync Desk</h2>
+                        <p>Initiate lease transition renewals, landlord death updates, colocation increments, or site closure settlements with automated ERP verification</p>
+                    </div>
+                </div>
+
+                <div class="charts-grid" style="grid-template-columns: 1fr 1.6fr; gap: 20px; margin-bottom: 25px; align-items: start;">
+                    <!-- Left: Upload Card -->
+                    <div class="chart-card glass-panel" style="padding: 22px;">
+                        <div class="chart-card-header" style="margin-bottom: 12px;">
+                            <h3 class="chart-card-title"><i data-lucide="file-up" style="color: var(--color-primary); vertical-align: middle; margin-right: 6px; width: 16px; height: 16px;"></i> Document Submission Desk</h3>
+                            <i data-lucide="refresh-cw" class="text-secondary" style="width: 16px; height: 16px;"></i>
+                        </div>
+                        <p style="font-size: 9.5px; color: var(--text-secondary); margin-bottom: 15px; line-height: 1.5;">
+                            Select the tower asset, upload the signed agreement addendum or cert, and identify the lifecycle transition to trigger live ERP payout configurations.
+                        </p>
+                        
+                        <form id="agreement-sync-form" onsubmit="window.App.handleAgreementSyncSubmit(event)">
+                            <div class="form-group" style="margin-bottom: 12px;">
+                                <label style="font-size: 8.5px; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Select Tower Asset / Indus ID</label>
+                                <select id="lifecycle-site-select" class="form-input" required>
+                                    <!-- Options filled dynamically -->
+                                </select>
+                            </div>
+
+                            <div class="form-group" style="margin-bottom: 12px;">
+                                <label style="font-size: 8.5px; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Transition Trigger Category</label>
+                                <select id="lifecycle-category" class="form-input" required>
+                                    <option value="RENEW">Agreement Expired / Lease Renewal</option>
+                                    <option value="DEATH">Landlord Death (Beneficiary Change)</option>
+                                    <option value="FNF">Site F&F (Full & Final Settlement)</option>
+                                    <option value="NEWOP">New Operator Added (Colocation Increment)</option>
+                                </select>
+                            </div>
+
+                            <!-- Styled Drag and Drop File Input Area -->
+                            <div class="form-group" style="margin-bottom: 12px;">
+                                <label style="font-size: 8.5px; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Attach Signed Agreement / Deed</label>
+                                <div style="border: 2px dashed rgba(99, 102, 241, 0.25); border-radius: 8px; padding: 15px; text-align: center; background: rgba(99, 102, 241, 0.01); cursor: pointer; position: relative;" onclick="document.getElementById('lifecycle-file-input').click()">
+                                    <i data-lucide="cloud-lightning" style="width: 24px; height: 24px; color: var(--color-primary); margin-bottom: 6px;"></i>
+                                    <div id="lifecycle-file-status" style="font-size: 9px; font-weight:700; color: var(--text-secondary);">Click to choose file or drag document here</div>
+                                    <div style="font-size: 7.5px; color: var(--text-muted); margin-top: 2px;">Supports PDF, JPG, PNG up to 10MB</div>
+                                    <input type="file" id="lifecycle-file-input" style="display: none;" onchange="window.App.handleLifecycleFileSelected(event)" required>
+                                </div>
+                            </div>
+
+                            <div class="form-group" style="margin-bottom: 15px;">
+                                <label style="font-size: 8.5px; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Agreement Execution Date</label>
+                                <input type="date" id="lifecycle-exec-date" class="form-input" style="height:42px !important; padding: 0 14px !important;" required>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary" style="width: 100%; height: 38px; font-size: 10px; display:flex; align-items:center; justify-content:center; gap:6px;">
+                                Upload Document & Sync ERP <i data-lucide="arrow-right-left" style="width: 14px; height: 14px;"></i>
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Right: ERP Sync Live Payout Tracker Card -->
+                    <div class="chart-card glass-panel" style="padding: 22px;">
+                        <div class="chart-card-header" style="margin-bottom: 12px;">
+                            <h3 class="chart-card-title"><i data-lucide="server" style="color: var(--color-success); vertical-align: middle; margin-right: 6px; width: 16px; height: 16px;"></i> Live ERP Sync & Payout Processing Tracker</h3>
+                            <span id="tracker-lease-count" class="status-pill open" style="font-size: 8px;">0 entries active</span>
+                        </div>
+                        <p style="font-size: 9.5px; color: var(--text-secondary); margin-bottom: 15px; line-height: 1.5;">
+                            Verification registry of generated Lease Numbers synced into the central ERP billing pipeline. Click **Process Sync** to manually trigger automated payout configuration updates.
+                        </p>
+
+                        <div style="max-height: 380px; overflow-y: auto; border: 1px solid var(--border-glass); border-radius: 8px;">
+                            <table class="estate-table" id="lifecycle-tracker-table" style="margin-bottom: 0;">
+                                <thead>
+                                    <tr>
+                                        <th>Lease Ref ID</th>
+                                        <th>Site ID</th>
+                                        <th>Transition</th>
+                                        <th>Document</th>
+                                        <th>ERP Status Matrix</th>
+                                        <th>ERP Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="lifecycle-tracker-tbody">
+                                    <!-- Dynamic rows filled by app.js -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            <!-- New Tab: Agreement Workflows Desk -->
+            <section id="agreement-view" class="view-section">
+                <div class="view-header">
+                    <div>
+                        <h2>Agreement Processing Desk</h2>
+                        <p>Execute lease modifications, contract renewals, ownership transfers, and colocation sharing deployments with step-by-step interactive workflows</p>
+                    </div>
+                </div>
+
+                <!-- Horizontal Segmented Option Switcher Tab Selector -->
+                <div class="glass-panel" style="padding: 10px; margin-bottom: 20px; display: flex; gap: 10px; justify-content: space-between; border: 1px solid var(--border-glass);">
+                    <button class="btn btn-secondary btn-agreement-opt active" data-opt="ownership" onclick="window.App.setAgreementActiveOption('ownership')" style="flex: 1; height: 38px; font-size: 9px; display: flex; align-items: center; justify-content: center; gap: 6px; font-weight:700;">
+                        <i data-lucide="user-cog" style="width: 14px; height: 14px;"></i> Ownership Change
+                    </button>
+                    <button class="btn btn-secondary btn-agreement-opt" data-opt="renewal" onclick="window.App.setAgreementActiveOption('renewal')" style="flex: 1; height: 38px; font-size: 9px; display: flex; align-items: center; justify-content: center; gap: 6px; font-weight:700;">
+                        <i data-lucide="calendar-plus" style="width: 14px; height: 14px;"></i> Lease Renewal
+                    </button>
+                    <button class="btn btn-secondary btn-agreement-opt" data-opt="settlement" onclick="window.App.setAgreementActiveOption('settlement')" style="flex: 1; height: 38px; font-size: 9px; display: flex; align-items: center; justify-content: center; gap: 6px; font-weight:700;">
+                        <i data-lucide="file-signature" style="width: 14px; height: 14px;"></i> F&F Exit Settlement
+                    </button>
+                    <button class="btn btn-secondary btn-agreement-opt" data-opt="newop" onclick="window.App.setAgreementActiveOption('newop')" style="flex: 1; height: 38px; font-size: 9px; display: flex; align-items: center; justify-content: center; gap: 6px; font-weight:700;">
+                        <i data-lucide="radio" style="width: 14px; height: 14px;"></i> Deploy Sharing Operator
+                    </button>
+                </div>
+
+                <div class="charts-grid" style="grid-template-columns: 1.1fr 1fr; gap: 20px; margin-bottom: 25px; align-items: start;">
+                    <!-- Left: Dynamic Form Card -->
+                    <div class="chart-card glass-panel" style="padding: 22px;">
+                        <div class="chart-card-header" style="margin-bottom: 12px;">
+                            <h3 class="chart-card-title" id="agreement-form-title"><i data-lucide="file-edit" style="color: var(--color-primary); vertical-align: middle; margin-right: 6px; width: 16px; height: 16px;"></i> Agreement Configuration Form</h3>
+                            <i data-lucide="sliders" class="text-secondary" style="width: 16px; height: 16px;"></i>
+                        </div>
+                        <p id="agreement-form-desc" style="font-size: 9.5px; color: var(--text-secondary); margin-bottom: 15px; line-height: 1.5;">
+                            Configure details and trigger automated verification gates.
+                        </p>
+                        
+                        <form id="agreement-workflow-form" onsubmit="window.App.handleAgreementWorkflowSubmit(event)">
+                            <div id="agreement-dynamic-form-fields">
+                                <!-- Dynamic fields filled by app.js based on active option -->
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Right: Stateful Verification Stepper Card -->
+                    <div class="chart-card glass-panel" style="padding: 22px; min-height: 380px;">
+                        <div class="chart-card-header" style="margin-bottom: 12px;">
+                            <h3 class="chart-card-title"><i data-lucide="shield-check" style="color: var(--color-success); vertical-align: middle; margin-right: 6px; width: 16px; height: 16px;"></i> Live Payout Verification Stepper</h3>
+                            <span id="stepper-status-badge" class="status-pill closed" style="font-size: 8px;">Idle</span>
+                        </div>
+                        <p style="font-size: 9.5px; color: var(--text-secondary); margin-bottom: 18px; line-height: 1.5;">
+                            Simulated real-time legal audits, landlord profile checks, and database synchronizations.
+                        </p>
+
+                        <!-- Visual Workflow Stepper Panel -->
+                        <div class="workflow-stepper-panel" id="workflow-stepper-panel" style="display: flex; flex-direction: column; gap: 20px; padding: 10px 5px; position: relative;">
+                            <!-- Steps generated dynamically in app.js -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+    <!-- Floating Chat Assistant Widget Trigger & Popup -->
+    <div id="chatbot-trigger" class="chatbot-floating-bubble" onclick="window.App.toggleFloatingChat()" style="box-shadow: 0 10px 25px rgba(79, 70, 229, 0.25);">
+        <div class="bubble-pulse"></div>
+        <i data-lucide="sparkles" class="agent-logo-icon" style="color: white; animation: breathe-pulse 2s ease-in-out infinite;"></i>
+    </div>
+
+    <div id="chatbot-popup" class="chatbot-popup-card">
+                <!-- Chat Header -->
+                <div class="chatbot-popup-header">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <div style="width: 28px; height: 28px; border-radius: 50%; background: linear-gradient(135deg, var(--color-primary), var(--color-secondary)); display: flex; align-items: center; justify-content: center; color: white; box-shadow: 0 4px 12px rgba(99, 102, 241, 0.25);">
+                            <i data-lucide="brain" style="width: 14px; height: 14px; color: white;"></i>
+                        </div>
+                        <div>
+                            <div style="font-size: 10px; font-weight: 700; color: var(--text-primary); font-family: 'Sora';">EF AI Copilot</div>
+                            <div style="font-size: 7.5px; color: var(--color-success); font-weight: 600; display: flex; align-items: center; gap: 2px;">
+                                <span style="width: 5px; height: 5px; border-radius: 50%; background: var(--color-success); display: inline-block;"></span> Online
+                            </div>
+                        </div>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 6px;">
+                        <button class="btn btn-secondary" onclick="window.App.clearChat()" style="width: auto; padding: 4px 8px; font-size: 7.5px; border-radius: 4px;">Clear</button>
+                        <button class="chatbot-close-btn" onclick="window.App.toggleFloatingChat()">&times;</button>
+                    </div>
+                </div>
+
+                <!-- Chatpopup Body -->
+                <div class="chatbot-popup-body">
+                    <!-- Collapsible Search Directives -->
+                    <div class="chatbot-popup-instructions" id="chatbot-instructions">
+                        <div class="instructions-toggle" onclick="window.App.toggleDirectives()">
+                            <span style="display: flex; align-items: center; gap: 4px;"><i data-lucide="info" style="width: 13px; height: 13px; color: var(--color-primary);"></i> Search Directives</span>
+                            <i data-lucide="chevron-down" id="directives-chevron" style="width: 13px; height: 13px;"></i>
+                        </div>
+                        <div class="instructions-content" id="directives-content" style="display: none;">
+                            <p style="font-size: 8.5px; color: var(--text-secondary); margin-bottom: 6px; line-height: 1.4;">
+                                Enter any of the following queries in the box below:
+                            </p>
+                            <div style="display: flex; flex-direction: column; gap: 6px; font-size: 7.5px; color: var(--text-secondary);">
+                                <div style="background: rgba(79, 70, 229, 0.03); border: 1px solid var(--border-glass); padding: 6px; border-radius: 5px;">
+                                    <b style="color: var(--color-primary); display: block; margin-bottom: 2px;">1. Landlord Mobile</b>
+                                    Try: <span class="suggestion-link" style="color: var(--color-primary); cursor: pointer; text-decoration: underline; font-weight: 600;" onclick="window.App.prefillChatQuery('+91 98200 12345')">+91 98200 12345</span>
+                                </div>
+                                <div style="background: rgba(6, 182, 212, 0.03); border: 1px solid var(--border-glass); padding: 6px; border-radius: 5px;">
+                                    <b style="color: var(--color-info); display: block; margin-bottom: 2px;">2. Site ID / Indus ID</b>
+                                    Try: <span class="suggestion-link" style="color: var(--color-info); cursor: pointer; text-decoration: underline; font-weight: 600;" onclick="window.App.prefillChatQuery('SITE-BLR-2041')">SITE-BLR-2041</span>
+                                </div>
+                                <div style="background: rgba(217, 70, 239, 0.03); border: 1px solid var(--border-glass); padding: 6px; border-radius: 5px;">
+                                    <b style="color: var(--color-secondary); display: block; margin-bottom: 2px;">3. Landlord Name</b>
+                                    Try: <span class="suggestion-link" style="color: var(--color-secondary); cursor: pointer; text-decoration: underline; font-weight: 600;" onclick="window.App.prefillChatQuery('Sunita Rao')">Sunita Rao</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Chat Messages Feed -->
+                    <div id="chat-feed" class="chat-feed-container">
+                        <!-- Dynamic messages loaded here -->
+                    </div>
+                </div>
+
+                <!-- Chat Input bar -->
+                <div class="chatbot-popup-input-bar">
+                    <div class="input-wrapper" style="flex-grow: 1;">
+                        <i data-lucide="message-square" class="input-icon"></i>
+                        <input type="text" id="chat-input" class="form-input" style="padding-left: 38px; height: 38px; border-radius: var(--radius-sm); font-size: 9px;" placeholder="Mobile, ID or Name..." onkeydown="if(event.key === 'Enter') window.App.handleChatSubmit()">
+                    </div>
+                    <button class="btn btn-primary" onclick="window.App.handleChatSubmit()" style="width: 38px; height: 38px; padding: 0; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                        <i data-lucide="send" style="width: 15px; height: 15px;"></i>
+                    </button>
+                </div>
+            </div>
+    </div>
+
+    <!-- ==========================================================================
+         MODALS & INTERACTIVE OVERLAYS
+         ========================================================================== -->
+    
+    <!-- Hold Reason Entry Modal -->
+    <div id="hold-reason-modal" class="modal-overlay">
+        <div class="modal-content glass-panel" style="max-width: 400px; padding: 20px;">
+            <div class="modal-header" style="margin-bottom: 12px; padding-bottom: 8px;">
+                <h3 id="hold-modal-title">Justify Compliance Hold</h3>
+                <button class="modal-close" onclick="window.App.closeModal('hold-reason-modal')">&times;</button>
+            </div>
+            <form id="hold-reason-form" onsubmit="window.App.submitHoldAction(event)">
+                <input type="hidden" id="hold-modal-site-id">
+                <input type="hidden" id="hold-modal-type"> <!-- "rental" or "gst" -->
+                <input type="hidden" id="hold-modal-action"> <!-- "hold" or "active" -->
+                
+                <div class="form-group" style="margin-bottom: 12px;">
+                    <label id="hold-reason-label" style="font-weight: 700; margin-bottom: 6px; display: block; font-size: 10px;">Mandatory Governance Reasoning</label>
+                    <textarea id="hold-reason-input" class="form-input" style="height: 80px; resize: none; font-size: 10px; padding: 8px;" placeholder="Specify the exact reason for holding/unholding this payout (e.g. Agreement mismatch, missing bank proof, audit verification)..." required></textarea>
+                </div>
+                
+                <div style="display: flex; gap: 8px; justify-content: flex-end;">
+                    <button type="button" class="btn btn-secondary" onclick="window.App.closeModal('hold-reason-modal')" style="width: auto; padding: 6px 12px; font-size: 9.5px; height: 28px;">Cancel</button>
+                    <button type="submit" class="btn btn-danger" style="width: auto; padding: 6px 12px; font-size: 9.5px; height: 28px;">Confirm Action</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 1. Create Ticket Modal -->
+    <div id="create-ticket-modal" class="modal-overlay">
+        <div class="modal-content glass-panel">
+            <div class="modal-header">
+                <h3>Raise Operational Lease Issue</h3>
+                <button class="modal-close" onclick="window.App.closeModal('create-ticket-modal')">&times;</button>
+            </div>
+            <form id="create-ticket-form" onsubmit="window.App.handleCreateTicket(event)">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                    <div class="form-group">
+                        <label for="ticket-site">Select Property Lease Site</label>
+                        <select id="ticket-site" class="form-input" style="padding-left: 14px;" required>
+                            <!-- Injected Sites -->
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="ticket-type">Issue Type Category</label>
+                        <select id="ticket-type" class="form-input" style="padding-left: 14px;" onchange="window.App.handleTicketTypeChange()" required>
+                            <option value="rental">Rental Issue Ticket</option>
+                            <option value="gst">GST Invoice Mismatch Ticket</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                    <div class="form-group">
+                        <label for="ticket-subtype">Subcategory Description</label>
+                        <select id="ticket-subtype" class="form-input" style="padding-left: 14px;" required>
+                            <!-- Injected Subtypes -->
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="ticket-file">Upload Lease / Tax Invoice Evidence</label>
+                        <input type="file" id="ticket-file" class="form-input" style="padding-left: 14px;" accept=".pdf,.png,.jpg,.jpeg">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="ticket-desc">Detailed Explanatory Remarks</label>
+                    <textarea id="ticket-desc" class="form-input" style="padding-left: 14px; height: 100px; resize: none;" placeholder="Explain the rent discrepancy, GST amount variations, or agreement terms..." required></textarea>
+                </div>
+
+                <div style="display: flex; gap: 15px; justify-content: flex-end; margin-top: 20px;">
+                    <button type="button" class="btn btn-secondary" onclick="window.App.closeModal('create-ticket-modal')" style="width: auto;">Cancel</button>
+                    <button type="submit" class="btn btn-primary" style="width: auto;">File Claim Ticket <i data-lucide="send"></i></button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 2. Interactive Ticket Details Viewer & Action Center Modal -->
+    <div id="ticket-details-modal" class="modal-overlay">
+        <div class="modal-content glass-panel" style="max-width: 850px;">
+            <div class="modal-header">
+                <div>
+                    <h3 style="font-family: 'Sora', sans-serif;" id="detail-ticket-title">Ticket Detail Workflow</h3>
+                    <span class="status-pill open" id="detail-status-badge" style="margin-top: 6px;">Open</span>
+                </div>
+                <button class="modal-close" onclick="window.App.closeModal('ticket-details-modal')">&times;</button>
+            </div>
+
+            <div class="modal-body-grid">
+                <!-- Left Column: Core File Data -->
+                <div>
+                    <h4 class="detail-section-title">Claim File Details</h4>
+                    <table class="site-details-table" style="font-size: 10px; margin-bottom: 25px;">
+                        <tr>
+                            <td>Site / ID:</td>
+                            <td id="detail-site-id">Loading...</td>
+                        </tr>
+                        <tr>
+                            <td>State / Circle:</td>
+                            <td id="detail-circle">Loading...</td>
+                        </tr>
+                        <tr>
+                            <td>Landlord Name:</td>
+                            <td id="detail-landlord">Loading...</td>
+                        </tr>
+                        <tr>
+                            <td>Category Type:</td>
+                            <td id="detail-category">Loading...</td>
+                        </tr>
+                        <tr>
+                            <td>Detailed Context:</td>
+                            <td id="detail-remarks" style="text-align: left; padding: 10px 0; font-size: 9px; color: var(--text-secondary); line-height: 1.4;">Loading...</td>
+                        </tr>
+                        <tr id="detail-file-row">
+                            <td>Uploaded Evidence:</td>
+                            <td><a href="#" id="detail-file-link" style="color: var(--color-info); text-decoration: underline;" target="_blank"><i data-lucide="paperclip" style="width:12px; vertical-align:middle;"></i> View Invoice.pdf</a></td>
+                        </tr>
+                    </table>
+
+                    <!-- ==========================================
+                         ROLE-SPECIFIC WORKFLOW INTERACTIVE PANELS
+                         ========================================== -->
+                    
+                    <!-- ADMIN WORKFLOW ACTIONS -->
+                    <div id="workflow-panel-admin" class="hardware-widget" style="display: none;">
+                        <h4 class="hardware-title"><i data-lucide="shield-check" style="color: var(--color-secondary);"></i> Admin Action Desk</h4>
+                        <div class="form-group" style="margin-bottom: 12px;">
+                            <label for="assign-field-user">Assign Dedicated Field Officer</label>
+                            <select id="assign-field-user" class="form-input" style="padding-left: 14px;">
+                                <!-- Injected Field Users -->
+                            </select>
+                        </div>
+                        <button class="btn btn-primary" onclick="window.App.handleAdminAssignTicket()">
+                            Assign Agent & Dispatch Alert <i data-lucide="users"></i>
+                        </button>
+                    </div>
+
+                    <!-- FIELD TEAM WORKFLOW ACTIONS (THE FIELD VISIT SIMULATOR!) -->
+                    <div id="workflow-panel-field" class="hardware-widget" style="display: none;">
+                        <h4 class="hardware-title" style="color: var(--color-warning);">
+                            <i data-lucide="drill" style="vertical-align: middle;"></i> Field Team Visit Module
+                        </h4>
+                        
+                        <!-- 1. GPS Simulator -->
+                        <div class="hardware-widget" style="background: rgba(0,0,0,0.2); padding: 12px; border-style: dashed;">
+                            <div class="radar-panel">
+                                <div class="radar-circle">
+                                    <i data-lucide="map-pin" style="color: var(--color-primary); width:20px; height:20px;"></i>
+                                </div>
+                                <div>
+                                    <div style="font-size: 8.5px; color: var(--text-muted);">GEO-TAGGED CHECK-IN</div>
+                                    <div id="field-gps-coords" class="gps-coordinates">Lat: --.----, Lng: --.----</div>
+                                </div>
+                            </div>
+                            <button type="button" class="btn btn-secondary" onclick="window.App.simulateGeoCheckIn()" style="margin-top: 10px; padding: 6px 12px; font-size: 9px; width:auto;">
+                                Trigger GPS Radar Pin <i data-lucide="navigation" style="width: 12px; height: 12px;"></i>
+                            </button>
+                        </div>
+
+                        <!-- 2. Photo Evidence Simulator -->
+                        <div class="hardware-widget" style="background: rgba(0,0,0,0.2); padding: 12px; border-style: dashed;">
+                            <div style="font-size: 8.5px; color: var(--text-muted); margin-bottom: 8px;">CAPTURE PHYSICAL VISIT PROOF</div>
+                            <div class="evidence-upload-panel">
+                                <div class="camera-preview">
+                                    <div class="camera-overlay"><i data-lucide="video" style="width: 10px;"></i> LIVE FEED</div>
+                                    <div class="camera-shutter" onclick="window.App.simulateCameraShutter()"></div>
+                                </div>
+                                <div class="evidence-preview-box" id="evidence-preview-box">
+                                    <span style="font-size: 8.5px; color: var(--text-muted);">No Evidence Captured</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 3. digital signature canvas -->
+                        <div class="hardware-widget" style="background: rgba(0,0,0,0.2); padding: 12px; border-style: dashed;">
+                            <div style="font-size: 8.5px; color: var(--text-muted); margin-bottom: 8px;">DIGITAL E-SIGNATURE (ON-SITE DISCHARGE)</div>
+                            <div class="signature-canvas-container">
+                                <span class="signature-canvas-hint" id="signature-hint">Draw Signature Here<br><span style="font-size: 7.5px;">Touchpad / Mouse Active</span></span>
+                                <canvas class="signature-canvas" id="sig-canvas"></canvas>
+                            </div>
+                            <div class="canvas-toolbar">
+                                <button type="button" class="btn btn-secondary" style="padding: 6px 12px; font-size: 8.5px; width:auto;" onclick="window.App.clearSigCanvas()">Clear</button>
+                                <span style="font-size: 8.5px; color: var(--text-muted); align-self:center;" id="sig-status">Pending Discharge</span>
+                            </div>
+                        </div>
+
+                        <!-- 4. Remarks -->
+                        <div class="form-group">
+                            <label for="field-remarks-input">Investigation Audit Remarks</label>
+                            <input type="text" id="field-remarks-input" class="form-input" placeholder="Invoice verified with site landlord, GSTIN is valid...">
+                        </div>
+
+                        <button class="btn btn-warning" onclick="window.App.handleFieldSubmitVisit()">
+                            Discharge Audit & Return File <i data-lucide="check-square"></i>
+                        </button>
+                    </div>
+
+                    <!-- FINANCE TEAM WORKFLOW ACTIONS -->
+                    <div id="workflow-panel-finance" class="hardware-widget" style="display: none;">
+                        <h4 class="hardware-title" style="color: var(--color-success);"><i data-lucide="wallet" style="color: var(--color-success);"></i> Finance Settlement Desk</h4>
+                        
+                        <div id="finance-audit-display" class="hardware-widget" style="background: rgba(0,0,0,0.2); padding: 12px; font-size: 9px; line-height: 1.4; border-style: dashed; margin-bottom: 15px;">
+                            <!-- Injected proof text, photos and signature! -->
+                        </div>
+
+                        <div class="form-group">
+                            <label for="finance-remarks-input">Settlement Review Notes</label>
+                            <input type="text" id="finance-remarks-input" class="form-input" placeholder="Validate tax sheets, approving rental ledger release...">
+                        </div>
+
+                        <div style="display: flex; gap: 12px;">
+                            <button class="btn btn-danger" onclick="window.App.handleFinanceAction('reject')" style="flex: 1;">
+                                Decline / Escalate <i data-lucide="alert-triangle"></i>
+                            </button>
+                            <button class="btn btn-success" onclick="window.App.handleFinanceAction('approve')" style="flex: 1.5;">
+                                Settle Claim Payout <i data-lucide="check"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- STANDARD FEEDBACK FOR WAITING FLOWS -->
+                    <div id="workflow-panel-waiting" class="hardware-widget" style="background: rgba(255, 255, 255, 0.02); text-align: center; padding: 25px 15px;">
+                        <i data-lucide="hourglass" style="width: 36px; height: 36px; color: var(--text-muted); margin-bottom: 10px;"></i>
+                        <div style="font-weight: 600; font-size: 11px;" id="waiting-panel-msg">Awaiting Field Assignment</div>
+                        <div style="font-size: 8.5px; color: var(--text-muted); margin-top: 4px;">Use the End Session button to logout and authenticate with another workspace persona to advance this file.</div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Audit Log & Workflow Progress -->
+                <div>
+                    <h4 class="detail-section-title">Audit Log Timeline</h4>
+                    <ul class="timeline" id="detail-timeline">
+                        <!-- Dynamic timelines loaded -->
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2b. Asset Operational Status Details Modal -->
+    <div id="site-breakdown-modal" class="modal-overlay">
+        <div class="modal-content glass-panel" style="max-width: 850px;">
+            <div class="modal-header">
+                <div>
+                    <h3 style="font-family: 'Sora', sans-serif;"><i data-lucide="building" style="vertical-align: middle; margin-right: 6px; color: var(--color-primary);"></i> Leased Asset Status Registry</h3>
+                    <p style="font-size: 10px; color: var(--text-muted); margin-top: 4px;">Dynamic registry breakdown by active and inactive circles</p>
+                </div>
+                <button class="modal-close" onclick="window.App.closeModal('site-breakdown-modal')">&times;</button>
+            </div>
+            
+            <div style="margin-top: 15px;">
+                <div style="display: flex; gap: 15px; margin-bottom: 20px; border-bottom: 1px solid var(--border-glass); padding-bottom: 10px;">
+                    <button class="btn btn-secondary active" id="btn-sites-active-tab" onclick="window.App.toggleSitesBreakdownTab('active')" style="width: auto; padding: 8px 16px; font-size: 10px;">
+                        Active Properties (<span id="sites-active-badge-count">3</span>)
+                    </button>
+                    <button class="btn btn-secondary" id="btn-sites-inactive-tab" onclick="window.App.toggleSitesBreakdownTab('inactive')" style="width: auto; padding: 8px 16px; font-size: 10px;">
+                        Inactive Assets (<span id="sites-inactive-badge-count">1</span>)
+                    </button>
+                </div>
+
+                <!-- Active Sites Tab Content -->
+                <div id="sites-active-tab-content">
+                    <table class="tickets-table">
+                        <thead>
+                            <tr>
+                                <th>Site ID</th>
+                                <th>Circle</th>
+                                <th>Address</th>
+                                <th>Assigned Agent</th>
+                                <th>Landlord Name</th>
+                                <th>Landlord Mobile</th>
+                                <th>Rent Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sites-active-breakdown-tbody">
+                            <!-- Injected by JS -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Inactive Sites Tab Content -->
+                <div id="sites-inactive-tab-content" style="display: none;">
+                    <table class="tickets-table">
+                        <thead>
+                            <tr>
+                                <th>Site ID</th>
+                                <th>Circle</th>
+                                <th>Address</th>
+                                <th>Assigned Agent</th>
+                                <th>Landlord Name</th>
+                                <th>Landlord Mobile</th>
+                                <th>Rent Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sites-inactive-breakdown-tbody">
+                            <!-- Injected by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2c. Monthly Rental Disbursals Details Modal -->
+    <div id="rental-breakdown-modal" class="modal-overlay">
+        <div class="modal-content glass-panel" style="max-width: 900px;">
+            <div class="modal-header">
+                <div>
+                    <h3 style="font-family: 'Sora', sans-serif;"><i data-lucide="banknote" style="vertical-align: middle; margin-right: 6px; color: var(--color-success);"></i> Monthly Rent Payout Disbursals Details</h3>
+                    <p style="font-size: 10px; color: var(--text-muted); margin-top: 4px;">Granular list of lease payments processed vs. pending for the current FY</p>
+                </div>
+                <button class="modal-close" onclick="window.App.closeModal('rental-breakdown-modal')">&times;</button>
+            </div>
+
+            <div style="margin-top: 15px;">
+                <div style="display: flex; gap: 15px; margin-bottom: 20px; border-bottom: 1px solid var(--border-glass); padding-bottom: 10px;">
+                    <button class="btn btn-secondary active" id="btn-rent-processed-tab" onclick="window.App.toggleRentBreakdownTab('processed')" style="width: auto; padding: 8px 16px; font-size: 10px;">
+                        Processed Payments (<span id="rent-processed-badge-count">7</span>)
+                    </button>
+                    <button class="btn btn-secondary" id="btn-rent-pending-tab" onclick="window.App.toggleRentBreakdownTab('pending')" style="width: auto; padding: 8px 16px; font-size: 10px;">
+                        Outstanding / Failed (<span id="rent-pending-badge-count">4</span>)
+                    </button>
+                </div>
+
+                <!-- Processed Tab Content -->
+                <div id="rent-processed-tab-content">
+                    <table class="tickets-table">
+                        <thead>
+                            <tr>
+                                <th>Site ID</th>
+                                <th>Month</th>
+                                <th>Rent Amount</th>
+                                <th>Bank Account</th>
+                                <th>Transaction Ref</th>
+                                <th>Disbursal Date</th>
+                                <th>GST Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rent-processed-breakdown-tbody">
+                            <!-- Injected by JS -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pending Tab Content -->
+                <div id="rent-pending-tab-content" style="display: none;">
+                    <table class="tickets-table">
+                        <thead>
+                            <tr>
+                                <th>Site ID</th>
+                                <th>Month</th>
+                                <th>Rent Amount</th>
+                                <th>Outstanding State</th>
+                                <th>Bank Details</th>
+                                <th>Dispute Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rent-pending-breakdown-tbody">
+                            <!-- Injected by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Add Custom Site Modal (Admin only) -->
+    <div id="create-site-modal" class="modal-overlay">
+        <div class="modal-content glass-panel">
+            <div class="modal-header">
+                <h3>Register Site Asset</h3>
+                <button class="modal-close" onclick="window.App.closeModal('create-site-modal')">&times;</button>
+            </div>
+            <form id="create-site-form" onsubmit="window.App.handleCreateSite(event)">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                    <div class="form-group">
+                        <label for="site-id-input">Unique Site ID</label>
+                        <input type="text" id="site-id-input" class="form-input" placeholder="e.g., SITE-MUM-4029" style="padding-left:14px;" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="site-circle-input">State Region Circle</label>
+                        <select id="site-circle-input" class="form-input" style="padding-left: 14px;" required>
+                            <option value="Maharashtra">Maharashtra Circle</option>
+                            <option value="Karnataka">Karnataka Circle</option>
+                            <option value="Delhi-NCR">Delhi-NCR Circle</option>
+                            <option value="Tamil Nadu">Tamil Nadu Circle</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="site-address-input">Site Location Address</label>
+                    <input type="text" id="site-address-input" class="form-input" placeholder="Site Plot address details, survey number..." style="padding-left:14px;" required>
+                </div>
+
+                <h4 style="font-size: 10px; font-weight: 700; color: var(--color-primary); margin: 15px 0 10px 0; text-transform: uppercase;">Landlord Identity Details</h4>
+                <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px;">
+                    <div class="form-group">
+                        <label for="site-ll-name">Full Name</label>
+                        <input type="text" id="site-ll-name" class="form-input" placeholder="Estate owner name..." style="padding-left:14px;" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="site-ll-mobile">Mobile Number</label>
+                        <input type="tel" id="site-ll-mobile" class="form-input" placeholder="+91 99999 88888" style="padding-left:14px;" required>
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                    <div class="form-group">
+                        <label for="site-ll-gstin">GSTIN number (Tax compliance)</label>
+                        <input type="text" id="site-ll-gstin" class="form-input" placeholder="27AAAAA1111A1Z1" style="padding-left:14px;" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="site-lease-rent">Agreement Payout (Monthly)</label>
+                        <input type="number" id="site-lease-rent" class="form-input" placeholder="₹ Value amount" style="padding-left:14px;" required>
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 15px; justify-content: flex-end; margin-top: 20px;">
+                    <button type="button" class="btn btn-secondary" onclick="window.App.closeModal('create-site-modal')" style="width: auto;">Cancel</button>
+                    <button type="submit" class="btn btn-primary" style="width: auto;">Register Asset <i data-lucide="check"></i></button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 4. Add Custom System User (Admin only) -->
+    <div id="create-user-modal" class="modal-overlay">
+        <div class="modal-content glass-panel" style="max-width: 450px;">
+            <div class="modal-header">
+                <h3>Provision Access Node</h3>
+                <button class="modal-close" onclick="window.App.closeModal('create-user-modal')">&times;</button>
+            </div>
+            <form id="create-user-form" onsubmit="window.App.handleCreateUser(event)">
+                <div class="form-group">
+                    <label for="user-name-input">Full Name</label>
+                    <input type="text" id="user-name-input" class="form-input" placeholder="Officer name..." style="padding-left:14px;" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="user-mobile-input">Registered Contact</label>
+                    <input type="tel" id="user-mobile-input" class="form-input" placeholder="+91 99999 88888" style="padding-left:14px;" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="user-role-input">Workflow Persona Group</label>
+                    <select id="user-role-input" class="form-input" style="padding-left:14px;" required>
+                        <option value="field">Field Survey Officer</option>
+                        <option value="finance">Finance auditor</option>
+                        <option value="admin">System Operations Admin</option>
+                    </select>
+                </div>
+
+                <div style="display: flex; gap: 15px; justify-content: flex-end; margin-top: 20px;">
+                    <button type="button" class="btn btn-secondary" onclick="window.App.closeModal('create-user-modal')" style="width: auto;">Cancel</button>
+                    <button type="submit" class="btn btn-primary" style="width: auto;">Activate Node <i data-lucide="plus"></i></button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 5. Cheque Document Verification Modal -->
+    <div id="cheque-viewer-modal" class="modal-overlay">
+        <div class="modal-content glass-panel" style="max-width: 650px; padding: 25px;">
+            <div class="modal-header" style="margin-bottom:15px; padding-bottom:15px;">
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <i data-lucide="landmark" style="color: var(--color-primary); width:18px;"></i>
+                    <h3 style="font-family:'Sora',sans-serif; font-weight:700;">Cheque Document Verification Desk</h3>
+                </div>
+                <button class="modal-close" onclick="window.App.closeModal('cheque-viewer-modal')">&times;</button>
+            </div>
+            
+            <p style="font-size: 8.5px; color: var(--text-secondary); margin-bottom: 15px; line-height: 1.4;">
+                Visual inspection console. Please verify that the scanned document payee name matches the registered landlord name exactly.
+            </p>
+
+            <!-- Dynamic CSS Cancelled Cheque Layout -->
+            <div id="cheque-document-layout" style="position: relative; width: 100%; height: 260px; background: linear-gradient(135deg, #eef2f3, #e4e7eb); border: 2px solid #cbd5e1; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); padding: 20px; box-sizing: border-box; overflow: hidden; font-family: 'Sora', sans-serif;">
+                <!-- Diagonal Cancelled Stamp -->
+                <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-18deg); border: 4px dashed rgba(239, 68, 68, 0.45); color: rgba(239, 68, 68, 0.45); font-size: 38px; font-weight: 900; letter-spacing: 12px; padding: 10px 40px; border-radius: 10px; pointer-events: none; text-transform: uppercase;">
+                    Cancelled
+                </div>
+
+                <!-- Cheque Top Row: Bank Info -->
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 25px;">
+                    <div>
+                        <div style="font-size: 10px; font-weight: 800; color: #1e293b; letter-spacing: 0.5px; text-transform: uppercase;" id="cheque-bank-name">Metropolis National Bank</div>
+                        <div style="font-size: 7.5px; color: #64748b;" id="cheque-bank-branch">MG Road Central Branch, Bengaluru • IFSC: METR0008899</div>
+                    </div>
+                    <div style="text-align: right;">
+                        <div style="border: 1px solid #94a3b8; padding: 3px 8px; font-size: 8px; font-weight: 700; color: #334155; background: #fff; border-radius: 4px; display: inline-block;">
+                            DATE: <span id="cheque-date" style="font-family: monospace; letter-spacing: 1.5px;">26-05-2026</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Payee Row -->
+                <div style="display: flex; align-items: flex-end; margin-bottom: 18px; border-bottom: 1.5px dotted #94a3b8; padding-bottom: 4px;">
+                    <span style="font-size: 8px; font-weight: 700; color: #475569; width: 45px; text-transform: uppercase;">Pay:</span>
+                    <span id="cheque-payee-name" style="font-size: 12px; font-weight: 700; color: #0f172a; flex-grow: 1; padding-left: 10px; font-family: 'Sora', sans-serif;">Sunita Rao</span>
+                    <span style="font-size: 8px; font-weight: 700; color: #475569; width: 60px; text-align: right;">Or Bearer</span>
+                </div>
+
+                <!-- Amount Words & Box -->
+                <div style="display: flex; gap: 15px; margin-bottom: 18px; align-items: center;">
+                    <div style="flex-grow: 1; display: flex; align-items: flex-end; border-bottom: 1.5px dotted #94a3b8; padding-bottom: 4px;">
+                        <span style="font-size: 8px; font-weight: 700; color: #475569; width: 85px; text-transform: uppercase;">Rupees:</span>
+                        <span id="cheque-amount-words" style="font-size: 10px; font-weight: 600; color: #334155; padding-left: 5px;">Fifty Thousand Only</span>
+                    </div>
+                    <div style="border: 2px double #94a3b8; background: #fff; padding: 6px 12px; border-radius: 6px; font-weight: 800; color: #0f172a; font-size: 11.5px; font-family: monospace; letter-spacing: 0.5px;">
+                        ₹ 50,000/-
+                    </div>
+                </div>
+
+                <!-- Account Number Info and Signature -->
+                <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-top: 25px;">
+                    <div>
+                        <div style="font-size: 7.5px; font-weight: 700; color: #64748b; text-transform: uppercase;">Account Number</div>
+                        <div id="cheque-account-no" style="font-family: monospace; font-size: 11px; font-weight: 700; color: #0f172a; background: rgba(255,255,255,0.7); padding: 3px 8px; border-radius: 4px; border: 1px dashed #cbd5e1; display: inline-block; margin-top: 2px;">
+                            309988776655
+                        </div>
+                    </div>
+                    <div style="text-align: right; width: 180px;">
+                        <div style="font-family: 'Sora', sans-serif; font-size: 10px; font-weight: 700; color: #475569; font-style: italic; margin-bottom: 2px; text-align: center; font-family: 'Herr Von Muellerhoff', cursive, sans-serif;" id="cheque-signature-text">Sunita Rao</div>
+                        <div style="border-top: 1px solid #475569; font-size: 7.5px; font-weight: 700; color: #64748b; text-align: center; padding-top: 3px; text-transform: uppercase;">Authorized Signatory</div>
+                    </div>
+                </div>
+
+                <!-- Cheque Bottom MICR details -->
+                <div style="position: absolute; bottom: 8px; left: 0; width: 100%; text-align: center; font-family: monospace; font-size: 8.5px; letter-spacing: 4px; color: #475569;">
+                    ⑈ 100234⑈  400240002⑆  012345⑈  31
+                </div>
+            </div>
+
+            <!-- Verification System Report -->
+            <div style="background: rgba(16, 185, 129, 0.06); border: 1px solid rgba(16, 185, 129, 0.15); border-radius: 8px; padding: 12px; margin-top: 20px;">
+                <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+                    <i data-lucide="shield-check" style="color: var(--color-success); width:15px; height:15px;"></i>
+                    <span style="font-size: 9px; font-weight:700; color:var(--color-success); text-transform:uppercase; letter-spacing:0.5px;">A.I. Check-In & OCR Verification Report</span>
+                </div>
+                <ul style="font-size: 8.5px; color:#065f46; list-style:none; padding-left:0; margin:0; display:flex; flex-direction:column; gap:4px;">
+                    <li><i data-lucide="check" style="width:10px; height:10px; display:inline-block; margin-right:4px;"></i> Payee Name signature match: <b>100% Validated</b> (Name matches central registry record)</li>
+                    <li><i data-lucide="check" style="width:10px; height:10px; display:inline-block; margin-right:4px;"></i> Bank Account Destination sync: <b>Matches Requested Details</b></li>
+                    <li><i data-lucide="check" style="width:10px; height:10px; display:inline-block; margin-right:4px;"></i> Security Watermark check: <b>Valid Metropolis Bank Hologram Detected</b></li>
+                </ul>
+            </div>
+
+            <div style="display:flex; justify-content:flex-end; margin-top:20px;">
+                <button class="btn btn-secondary" onclick="window.App.closeModal('cheque-viewer-modal')" style="width: auto; padding: 8px 20px; font-size: 8.5px;">
+                    Close Verification Desk
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================================================
+         THIRD-PARTY INTEGRATION SCRIPTS (CDN)
+         ========================================================================== -->
+    <!-- Lucide Vector Icons Library -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Application Logic Bundle -->
+    <script src="app.js?v=3.8"></script>
+</body>
+</html>
